@@ -204,26 +204,21 @@ The project includes a DeepEval faithfulness test in [test_finance_agent.py](tes
 docker compose up --build
 ```
 
-This spins up:
+This spins up Postgres, Redis, the FastAPI backend (port 8000), and the Chainlit UI (port 8080).
 
-- Postgres for checkpoints
-- Redis for caching
-- the FastAPI backend on port 8000
-- the Chainlit UI on port 8080
-
-### Access the app
+> **Status:** `docker-compose.yaml`/`dockerfile` are implemented, and Postgres/Redis have been verified starting healthy under this config. A full `--build` of the api/ui images has not yet completed end-to-end on the dev machine due to local disk constraints — re-run `docker compose up --build` once you have ~15GB+ free disk to finish verifying.
 
 ### Run the app locally without Docker
 
-- Start the FastAPI backend:
-  ```bash
-  uv run uvicorn main:app --host 0.0.0.0 --port 8000
-  ```
-- Start the Chainlit UI:
-  ```bash
-  uv run chainlit run app.py --host 0.0.0.0 --port 8080
-  ```
+The FastAPI backend runs standalone (no external services required):
 
+```bash
+uv run uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+The Chainlit UI additionally needs Postgres and Redis for checkpointing/caching, at the hostnames and ports hardcoded in `agents.py` (`postgres:5432`, `redis:6379`) — those only resolve inside the Docker Compose network. To run the UI outside Docker, either point `DB_URI`/`REDIS_URL` in `agents.py` at a local Postgres/Redis (e.g. via Homebrew), or use the full Docker Compose path above, which wires the networking up automatically.
+
+### Access the app
 
 - UI: http://localhost:8080
 - API health check: http://localhost:8000/

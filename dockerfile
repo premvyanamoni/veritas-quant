@@ -10,14 +10,20 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Use UV for lightning-fast dependency installs
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
-COPY pyproject.toml uv.lock .
-RUN uv pip install --system -r pyproject.toml
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+# Install deps into a project-local .venv first (cached layer, independent of source changes)
+# --no-dev excludes test-only deps (e.g. deepeval, which drags in a huge instrumentation tree)
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-install-project --no-dev
 
 COPY . .
+RUN uv sync --frozen --no-dev
+
+ENV PATH="/app/.venv/bin:$PATH"
 
 # Expose ports for FastAPI and Chainlit
 EXPOSE 8000
 EXPOSE 8080
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

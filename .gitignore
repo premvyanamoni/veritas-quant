@@ -1,0 +1,33 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local runtime data
+.chainlit/
+.deepeval/
+.lancedb/
+.pytest_cache/
+.python-version
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+build/
+dist/
+wheels/
+*.egg-info
+
+# OS / editor noise
+.DS_Store
+.idea/
+.vscode/
+
+# Docker / local services
+postgres_data/
+redis_data/
+ollama_data/
+
+# Python tooling
+.venv/
+.venv*

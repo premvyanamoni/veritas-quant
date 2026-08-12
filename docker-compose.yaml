@@ -1,0 +1,54 @@
+services:
+  # 1. Long-Term Memory (Postgres)
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: langgraph_checkpoint
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d langgraph_checkpoint"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Semantic Cache (Redis)
+  redis:
+    image: redis/redis-stack-server:latest
+    ports:
+      - "6379:6379"
+      - "8001:8001" # Redis Insight Dashboard (Optional UI)
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # 3. The "Brain" (FastAPI API)
+  api:
+    build: .
+    command: uv run uvicorn main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./.lancedb:/app/.lancedb
+
+  # 4. The "Body" (Chainlit UI)
+  ui:
+    build: .
+    command: uv run chainlit run app.py --host 0.0.0.0 --port 8080
+    ports:
+      - "8080:8080"
+    env_file: .env
+    depends_on:
+      - postgres
+      - redis
+      - api

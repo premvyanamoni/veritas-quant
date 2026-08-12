@@ -237,6 +237,27 @@ In the UI, enter a company ticker such as AAPL, and the system will attempt to:
 - run critique and review flow
 - require human approval before finalizing
 
+## Concepts & learning resources
+
+If you're studying multi-agent systems, this repo is a small, self-contained place to see these patterns in real (not toy) code:
+
+| Concept | Where it lives | Learn more |
+|---|---|---|
+| Stateful multi-agent orchestration (`StateGraph`) | [src/veritas_quant/agents.py](src/veritas_quant/agents.py) — researcher/analyst/critic/human_review nodes | [LangGraph docs](https://langchain-ai.github.io/langgraph/) |
+| Human-in-the-loop via `interrupt`/`Command` | `human_review_node` in [agents.py](src/veritas_quant/agents.py) — pauses execution, resumes with user input | [LangGraph docs](https://langchain-ai.github.io/langgraph/) |
+| Self-correcting critique loop | `should_continue` conditional edge — routes back to the researcher on a "REJECT" verdict | [agents.py](src/veritas_quant/agents.py) |
+| Durable checkpointing (Postgres) | `AsyncPostgresSaver`/`PostgresSaver` in [agents.py](src/veritas_quant/agents.py) — persists graph state across turns | [LangGraph persistence docs](https://langchain-ai.github.io/langgraph/) |
+| Semantic LLM caching (Redis) | `RedisSemanticCache` in [agents.py](src/veritas_quant/agents.py) | [LangChain caching docs](https://python.langchain.com/) |
+| Retrieval-augmented generation | [src/veritas_quant/vector_store.py](src/veritas_quant/vector_store.py) — LanceDB + Voyage AI embeddings | [LanceDB docs](https://lancedb.github.io/lancedb/), [Voyage AI docs](https://docs.voyageai.com/) |
+
+### Lessons learned (the honest version)
+
+Real bugs found and fixed while building this, kept here because the "why it broke" is usually more useful than the working code alone:
+
+- **Hardcoded infra hostnames break outside their intended network.** `agents.py` originally hardcoded `postgres`/`redis` as connection hostnames, which only resolve inside the Docker Compose network. The API route worked (it doesn't use the checkpointer), but the Chainlit UI silently failed outside Docker. Fix: make them env-overridable, defaulting to the Docker values.
+- **A hand-rolled schema can drift from what a library actually expects.** The Postgres checkpoint tables were originally created with raw, hand-written SQL — which was missing a table the installed `langgraph-checkpoint-postgres` version actually required. Once a library owns its own schema, let its own setup/migration method create it (`PostgresSaver(conn).setup()`) rather than reimplementing it.
+- **"It imports fine" isn't "it works."** Both bugs above passed every import-level check. They only surfaced by actually driving the UI end-to-end in a browser against real services — a reminder that testing the entrypoint matters as much as testing the units underneath it.
+
 ## What comes next
 
 To move from a compelling prototype to a stronger multi-agent platform, the next logical improvements are:

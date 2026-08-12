@@ -1,78 +1,13 @@
 # Veritas-Quant
 
-Veritas-Quant is an AI-powered financial research assistant designed to help analysts and investors turn fragmented public and private information into a usable investment memo. The project combines a LangGraph workflow, semantic retrieval, and a human review loop to produce research summaries with a clear review gate before finalization.
+Veritas-Quant is a multi-agent financial research assistant that turns a stock ticker into a structured, human-reviewed investment memo. Investment research is usually slow and fragmented — analysts manually piece together public news, internal notes, and market context before writing anything up. This project automates that pipeline end to end while keeping a human in the loop for final approval, aimed at equity research analysts, investment teams, and anyone who needs a fast, reviewable research brief.
 
-## Problem we are solving
+The workflow is a small multi-agent graph rather than a single prompt, with each agent responsible for one step:
 
-Investment research is still slow, noisy, and fragmented.
-
-Analysts typically spend hours pulling together:
-
-- public market news and earning coverage
-- internal company notes and confidential memos
-- product pipeline updates and strategic signals
-- macro and competitive context
-
-The main issue is not a lack of information; it is the lack of a structured system that can:
-
-- gather relevant sources quickly
-- synthesize them into a research narrative
-- maintain traceability to source material
-- add a review step before a final memo is delivered
-
-This project aims to reduce that research overhead while keeping a human in the loop for final approval.
-
-## Who this is for
-
-This project is aimed at:
-
-- equity research analysts
-- investment teams and PMs
-- venture and private-market researchers
-- fintech and business intelligence teams
-- operators who need a faster way to synthesize company signals
-
-The primary audience is anyone who needs a fast, structured, and reviewable investment brief that blends internal and external context.
-
-## What the product does
-
-Veritas-Quant creates a research workflow that:
-
-1. accepts a ticker or company symbol
-2. searches public financial data and news
-3. retrieves relevant private/internal data from a vector database
-4. synthesizes the findings into a memo
-5. critiques the memo for quality and factual alignment
-6. pauses for human approval or revision
-7. returns a final memo for review
-
-This is designed to act like a research analyst assistant, not a fully autonomous trading system.
-
-## Multi-agent design
-
-The project is intentionally structured as a small multi-agent workflow rather than a single monolithic prompt. Each agent has a specific responsibility:
-
-- Researcher agent: gathers public market information and private/internal context.
-- Analyst agent: synthesizes evidence into a structured investment memo.
-- Critic agent: reviews the memo for quality, clarity, and factual fit.
-- Human reviewer: approves the final output or sends feedback back into the cycle.
-
-This setup mirrors the design intuition behind modern agentic systems: break the problem into specialized roles, allow tool use, persist state across steps, and introduce review gates for reliability.
-
-## Why this matters for agentic engineering
-
-This project is relevant to teams building systems like Claude Code because it demonstrates the difference between a single LLM response and an orchestrated agent workflow.
-
-The value is not in the raw model output alone; it is in the surrounding system design:
-
-- stateful execution across multiple steps
-- tool use for search and retrieval
-- memory and checkpointing for continuity
-- role specialization to improve output quality
-- human-in-the-loop review for safety and governance
-- evaluation patterns to detect hallucination or weak reasoning
-
-In other words, this project shows that I understand agentic systems as software architecture problems, not just prompt engineering exercises.
+- **Researcher** — gathers public market news (Tavily) and private/internal context (LanceDB)
+- **Analyst** — synthesizes findings into a structured investment memo
+- **Critic** — reviews the memo for quality and factual grounding, sending it back to the Researcher on rejection
+- **Human reviewer** — approves the final memo, or sends feedback back into the loop
 
 ## Current implementation status
 
@@ -94,8 +29,6 @@ What is still demo-oriented:
 - the private data is seeded with sample internal memos, not a real enterprise knowledge base
 - the workflow is designed for demonstration and internal experimentation rather than hardened production deployment
 - authentication, user roles, observability, monitoring, and governance are not yet implemented
-
-In short: the project is a working research-agent prototype with a realistic architecture, but it should still be treated as an early product iteration.
 
 ## High-level architecture
 
@@ -230,12 +163,20 @@ uv run chainlit run src/veritas_quant/ui.py --host 0.0.0.0 --port 8080
 
 ## Example use
 
-In the UI, enter a company ticker such as AAPL, and the system will attempt to:
+Enter a ticker in the UI (e.g. `AAPL`) and the graph runs researcher → analyst → critic, then pauses for approval. This is a real excerpt from an actual run:
 
-- gather research context
-- draft the memo
-- run critique and review flow
-- require human approval before finalizing
+> ## INVESTMENT MEMO
+> **TO:** Investment Committee **FROM:** Senior Equity Analyst **RE:** Apple Inc. (AAPL) — Investment Recommendation
+> **PRICE TARGET:** $335 (12-month) | **RATING:** BUY
+>
+> ### 1. Executive Summary
+> Apple delivered a strong Q3 2026 with 16% revenue growth and 29% EPS growth, beating consensus estimates... At current levels (~$305), the stock offers attractive risk/reward for investors with a 2-3 year horizon, though near-term volatility is likely given mixed analyst sentiment and macro uncertainty.
+>
+> ### 2. Key Bull Case
+> **A. Diversification Away from iPhone Dependency** — Mac revenue surged 29% to $10.35B... Services grew to $30.74B, representing 28% of total revenue — a high-margin, recurring revenue stream with secular tailwinds...
+>
+> ---
+> **🚦 Review Required for AAPL** — Reply with **'Approved'** to finalize, or type your requested changes to send it back to the Analyst.
 
 ## Concepts & learning resources
 
@@ -258,31 +199,16 @@ Real bugs found and fixed while building this, kept here because the "why it bro
 - **A hand-rolled schema can drift from what a library actually expects.** The Postgres checkpoint tables were originally created with raw, hand-written SQL — which was missing a table the installed `langgraph-checkpoint-postgres` version actually required. Once a library owns its own schema, let its own setup/migration method create it (`PostgresSaver(conn).setup()`) rather than reimplementing it.
 - **"It imports fine" isn't "it works."** Both bugs above passed every import-level check. They only surfaced by actually driving the UI end-to-end in a browser against real services — a reminder that testing the entrypoint matters as much as testing the units underneath it.
 
-## What comes next
+## Roadmap & known limitations
 
-To move from a compelling prototype to a stronger multi-agent platform, the next logical improvements are:
+This is a strong proof-of-concept, not yet a production-grade system for regulated investment workflows. Open items:
 
+- integrate real enterprise data sources (the seeded private data is a demo stand-in)
+- add user auth and role-based access
 - add support for additional model providers via a gateway/abstraction layer
 - add true tool execution for files, commands, and structured external APIs
-- introduce planner/executor/verifier agent patterns for more complex tasks
-- add more rigorous evaluation frameworks for reasoning quality and groundedness
-- add provenance, audit trails, and human approval policies for enterprise use
-- include memory abstraction, task queues, cost controls, and observability
-
-This roadmap is important because it shows how the project could evolve from a research assistant into a more general agentic system with stronger reliability and operational maturity.
-
-## Risk and maturity notes
-
-This is a strong proof-of-concept for AI-assisted financial research, but it is not yet a production-grade system for regulated investment workflows. Recommended next steps include:
-
-- integrating secure enterprise data sources
-- adding user auth and role-based access
-- adding audit logging and provenance tracking
-- implementing stronger evaluation and hallucination controls
-- adding memory management, rate limiting, and production deployment config
-
-## Summary
-
-Veritas-Quant is best understood as a research copilot for financial intelligence work: it turns noisy public and private information into a structured investment memo while preserving a human approval step. The implementation is promising and clearly structured around a real agent workflow, but it remains an early demo-grade product rather than a production enterprise deployment.
-
-For a hiring audience, the most important story is that this project demonstrates practical agentic system design: specialized roles, tool use, stateful execution, retrieval, and review loops. That makes it a strong portfolio project for teams building multi-agent systems similar to Claude Code or other agentic software tooling.
+- introduce planner/executor/verifier patterns for more complex tasks
+- add more rigorous evaluation frameworks and stronger hallucination controls
+- add audit trails, provenance tracking, and human approval policies for enterprise use
+- add memory abstraction, task queues, rate limiting, and cost controls
+- add observability/monitoring and a production deployment config

@@ -1,4 +1,4 @@
-from vector_store import get_or_create_table, embeddings
+from veritas_quant.vector_store import get_or_create_table, embeddings
 
 table = get_or_create_table()
 

@@ -1,7 +1,7 @@
 import chainlit as cl
 import uuid
 from langgraph.types import Command
-from agents import app_graph, get_graph
+from veritas_quant.agents import app_graph, get_graph
 
 # Global graph instance - will be initialized on first chat start
 _graph_instance = None
@@ -17,11 +17,11 @@ async def ensure_graph():
 async def start():
     thread_id = str(uuid.uuid4())
     cl.user_session.set("thread_id", thread_id)
-    
+
     # Initialize graph with checkpointer
     graph = await ensure_graph()
     cl.user_session.set("graph", graph)
-    
+
     await cl.Message(
         content="🚀 **Financial AI Agent Active.**\n\nEnter a stock ticker (e.g., AAPL) to begin research."
     ).send()
@@ -31,20 +31,20 @@ async def main(message: cl.Message):
     graph = cl.user_session.get("graph")
     thread_id = cl.user_session.get("thread_id")
     config = {"configurable": {"thread_id": thread_id}}
-    
+
     # 1. Fetch current state and initialize final_state tracker
     current_state = await graph.aget_state(config)
     final_state = current_state.values or {} # Prevents NameError if stream fails
-    
+
     is_paused = len(current_state.next) > 0
-    
+
     async with cl.Step(name="AI Research Team"):
         if is_paused:
             # --- RESUME MODE ---
             # Command(resume=...) sends the user's text back to the 'interrupt' node
             async for event in graph.astream(
-                Command(resume=message.content), 
-                config=config, 
+                Command(resume=message.content),
+                config=config,
                 stream_mode="values"
             ):
                 final_state = event
@@ -59,17 +59,17 @@ async def main(message: cl.Message):
                 "current_status": "started",
                 "loop_count": 0
             }
-            
+
             async for event in graph.astream(
-                initial_input, 
-                config=config, 
+                initial_input,
+                config=config,
                 stream_mode="values"
             ):
                 final_state = event
 
     # 2. Check the NEW state for an Interrupt
     new_state = await graph.aget_state(config)
-    
+
     if len(new_state.next) > 0:
         # The agent hit 'human_review' and is waiting for feedback
         await cl.Message(

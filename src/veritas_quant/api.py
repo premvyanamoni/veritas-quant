@@ -4,7 +4,7 @@ load_dotenv()
 from fastapi import FastAPI  # noqa: E402
 from langfuse import observe, Langfuse  # noqa: E402
 
-from agents import app_graph  # noqa: E402
+from veritas_quant.agents import app_graph  # noqa: E402
 
 # 2. Initialize the main client
 # (Even with decorators, we keep this for flushing data)
@@ -28,7 +28,7 @@ async def health_check():
         name="HealthCheck",
         metadata={"env": "development", "user": "Prem"}
     )
-    
+
     return {
         "status": "online",
         "project": "Veritas-Quant",
@@ -47,14 +47,14 @@ async def run_research(ticker: str):
         "current_status": "started",
         "loop_count": 0            # Explicitly start at 0
     }
-    
+
     # Run the compiled graph
     # Note: using 'config' allows for checkpointing/thread IDs later
     result = await app_graph.ainvoke(
-        initial_state, 
-        config={"configurable": {"thread_id": ticker}} 
+        initial_state,
+        config={"configurable": {"thread_id": ticker}}
     )
-    
+
     return result
 # 3. Best Practice: Ensure all traces are sent before the server stops
 @app.on_event("shutdown")

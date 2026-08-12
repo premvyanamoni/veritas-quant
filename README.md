@@ -128,7 +128,7 @@ flowchart TD
 
 ### Agent workflow
 
-The core workflow is defined in [agents.py](agents.py) and uses a stateful graph:
+The core workflow is defined in [src/veritas_quant/agents.py](src/veritas_quant/agents.py) and uses a stateful graph:
 
 - researcher: collects public and private context
 - analyst: produces the draft investment memo
@@ -137,15 +137,15 @@ The core workflow is defined in [agents.py](agents.py) and uses a stateful graph
 
 ### UI layer
 
-The interactive chat interface is implemented in [app.py](app.py) with Chainlit. This lets a user ask for a company memo and continue the workflow through a human review loop.
+The interactive chat interface is implemented in [src/veritas_quant/ui.py](src/veritas_quant/ui.py) with Chainlit. This lets a user ask for a company memo and continue the workflow through a human review loop.
 
 ### API layer
 
-The FastAPI service in [main.py](main.py) exposes the research workflow as an API endpoint.
+The FastAPI service in [src/veritas_quant/api.py](src/veritas_quant/api.py) exposes the research workflow as an API endpoint.
 
 ### Data layer
 
-The project stores and retrieves private knowledge using [vector_store.py](vector_store.py) and [ingest.py](ingest.py).
+The project stores and retrieves private knowledge using [src/veritas_quant/vector_store.py](src/veritas_quant/vector_store.py) and [src/veritas_quant/ingest.py](src/veritas_quant/ingest.py).
 
 - LanceDB is used for vector-based private document search
 - sample confidential documents are preloaded for demo research
@@ -160,7 +160,7 @@ The architecture includes:
 
 ### Evaluation
 
-The project includes a DeepEval faithfulness test in [test_finance_agent.py](test_finance_agent.py) to check whether final outputs are grounded in the research context.
+The project includes a DeepEval faithfulness test in [tests/test_finance_agent.py](tests/test_finance_agent.py) to check whether final outputs are grounded in the research context.
 
 ## Tech stack
 
@@ -180,15 +180,15 @@ The project includes a DeepEval faithfulness test in [test_finance_agent.py](tes
 
 ## Repository structure
 
-- [agents.py](agents.py) — main LangGraph agent orchestration
-- [app.py](app.py) — Chainlit user interface
-- [main.py](main.py) — FastAPI app and health endpoint
-- [state.py](state.py) — typed graph state definition
-- [vector_store.py](vector_store.py) — vector database retrieval layer
-- [ingest.py](ingest.py) — ingestion of sample private data
-- [test_finance_agent.py](test_finance_agent.py) — evaluation test
+- [src/veritas_quant/agents.py](src/veritas_quant/agents.py) — main LangGraph agent orchestration
+- [src/veritas_quant/ui.py](src/veritas_quant/ui.py) — Chainlit user interface
+- [src/veritas_quant/api.py](src/veritas_quant/api.py) — FastAPI app and health endpoint
+- [src/veritas_quant/state.py](src/veritas_quant/state.py) — typed graph state definition
+- [src/veritas_quant/vector_store.py](src/veritas_quant/vector_store.py) — vector database retrieval layer
+- [src/veritas_quant/ingest.py](src/veritas_quant/ingest.py) — ingestion of sample private data
+- [tests/test_finance_agent.py](tests/test_finance_agent.py) — evaluation test
 - [docker-compose.yaml](docker-compose.yaml) — local service orchestration
-- [pyproject.toml](pyproject.toml) — Python dependencies
+- [pyproject.toml](pyproject.toml) — Python dependencies, packaged as an installable `veritas_quant` package (`src/` layout)
 
 ## Getting started
 
@@ -213,10 +213,14 @@ This spins up Postgres, Redis, the FastAPI backend (port 8000), and the Chainlit
 The FastAPI backend runs standalone (no external services required):
 
 ```bash
-uv run uvicorn main:app --host 0.0.0.0 --port 8000
+uv run uvicorn veritas_quant.api:app --host 0.0.0.0 --port 8000
 ```
 
 The Chainlit UI additionally needs Postgres and Redis for checkpointing/caching, at the hostnames and ports hardcoded in `agents.py` (`postgres:5432`, `redis:6379`) — those only resolve inside the Docker Compose network. To run the UI outside Docker, either point `DB_URI`/`REDIS_URL` in `agents.py` at a local Postgres/Redis (e.g. via Homebrew), or use the full Docker Compose path above, which wires the networking up automatically.
+
+```bash
+uv run chainlit run src/veritas_quant/ui.py --host 0.0.0.0 --port 8080
+```
 
 ### Access the app
 
